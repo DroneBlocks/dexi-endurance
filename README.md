@@ -101,13 +101,14 @@ tools/unattended.sh airframes/dexi5.yaml start --tag 8 --hover 180   # nested pa
 tools/unattended.sh airframes/dexi5.yaml land                         # land now
 ```
 
-Three layers land it if something dies, each tested on purpose in a low hover:
+Three layers land it if something dies, and a fourth stops the motors if it tips over, each tested on purpose in a low hover:
 
 | What fails | What lands it | Test |
 |---|---|---|
 | tag unseen, or `tag_nav` stops reporting | the script, after `--loss` s | cover the tag (flown 2026-11-25: Land 5.0 s after) |
 | the script itself (crash, SIGKILL) | `land_if_armed.py`, the unit's ExecStopPost, Land straight to PX4 | `tools/unattended.sh ... kill` mid-hold |
 | flight manager, ROS or the CM4 (setpoints stop) | PX4 offboard loss, `COM_OBL_RC_ACT 4`: holds 5 s, then Land | `sudo pkill -f px4_offboard_manager` mid-hold, then restart `dexi` and reboot the FC as `install.sh` does |
+| the aircraft tips over | PX4 failure detector, `CBRK_FLIGHTTERM 0`: past 60° roll or pitch for 0.3 s, motors off | bench, props off: arm, tilt by hand past 60°, motors stop; under 60° they keep spinning. Reboot the FC to clear the termination |
 
 Flying with the transmitter off also needs RC loss excepted in Offboard and arming without RC;
 those are not set yet.
