@@ -2,12 +2,15 @@
 """Build the DEXI-5 endurance report (HTML) from a run's minutes.csv.
 
     python3 build_report.py ~/_dev/dexi-endurance/<run>        # writes <run>/report.html
+    python3 build_report.py <run> --tag 1                       # tag id held over (default 0)
 
 Light DroneBlocks house style. Single-series charts, inline SVG, hover tooltips.
 """
 import csv, html, json, math, shutil, sys
 from datetime import datetime
 from pathlib import Path
+
+TAG = sys.argv[sys.argv.index('--tag') + 1] if '--tag' in sys.argv else '0'
 
 LOGO = Path.home() / '_dev/droneblocks-marketing/render/house-style/assets/droneblocks-logo.svg'
 
@@ -128,7 +131,7 @@ def build(run):
 
     P = lambda k: [(r['flight_min'], r[k]) for r in fl]
     charts = ''.join([
-        chart('c-err', 'Distance off tag 0, minute mean', 'cm', P('err_mean_cm'), 1, 'camera-measured, frame center to tag center'),
+        chart('c-err', f'Distance off tag {TAG}, minute mean', 'cm', P('err_mean_cm'), 1, 'camera-measured, frame center to tag center'),
         chart('c-alt', 'Height above floor', 'm', P('range_mean_m'), 2, 'rangefinder, minute mean'),
         chart('c-pwr', 'Power draw from tether', 'W', P('bat_w_mean'), 0),
         chart('c-esc', 'Hottest ESC', '°C', P('esc_t_max'), 0),
@@ -191,7 +194,7 @@ ul.setup li{{margin-bottom:4px}}
 <main>
 <div class="kicker">Flight test · 24 V external supply</div>
 <h1>DEXI-5 holds over an AprilTag{'' if (run / 'LIVE').exists() or not air else f' for {int(air // 3600)} h {int(air % 3600 // 60):02d} min'}</h1>
-<p class="sub">Autonomous position hold over tag 0 in Offboard, started from the RC switch. Run started {start}; {len(fl)} full minutes in the hold{' so far. The page refreshes every 5 minutes' if (run / 'LIVE').exists() else ''}.</p>
+<p class="sub">Autonomous position hold over tag {TAG} in Offboard, started from the RC switch. Run started {start}; {len(fl)} full minutes in the hold{' so far. The page refreshes every 5 minutes' if (run / 'LIVE').exists() else ''}.</p>
 <div class="tiles">{''.join(f'<div class="tile"><b>{v}</b><span>{l}</span></div>' for v, l in tiles)}</div>
 
 <h2>Over the flight</h2>
@@ -210,7 +213,7 @@ ul.setup li{{margin-bottom:4px}}
 <ul class="setup">
 <li><b>Aircraft:</b> DEXI-5 (ARK Pi6X + CM4), downward rangefinder and optical flow, no GPS, magnetometer off.</li>
 <li><b>Power:</b> external power supply set to 24.0 V, tethered to the aircraft (about 23.9 V at the flight controller under load). No battery is fitted, so the voltage stays flat and the power figure is what holding a hover costs.</li>
-<li><b>Hold:</b> the pilot flips CH7 to Offboard; <code>tag_nav</code> centers on tag 0, turns the nose to the tag's top edge, and holds, correcting from every detection.</li>
+<li><b>Hold:</b> the pilot flips CH7 to Offboard; <code>tag_nav</code> centers on tag {TAG}, turns the nose to the tag's top edge, and holds, correcting from every detection.</li>
 <li><b>Height:</b> rangefinder is the EKF height reference with the barometer as a backup (<code>EKF2_HGT_REF 2</code>, <code>EKF2_BARO_CTRL 1</code>). With the barometer off, the EKF reset its height every 5 s and the aircraft bobbed 0.2–0.3 m.</li>
 <li><b>Heading:</b> the EKF heading drifts slowly without a magnetometer; the tag holds the real heading, so EKF heading drift here is not aircraft rotation.</li>
 <li><b>Logging:</b> 1 Hz on the CM4, one summary per minute. Tag error is the camera-measured distance from the frame center to the tag center.</li>
