@@ -4,8 +4,8 @@ host: dexi-295d.local      # mDNS name of this aircraft; override with DEXI_HOST
 ros_domain: 2
 tag_nav_config: tag_nav_dexi5.yaml
 power: external supply, 24.0 V set point, tethered
-tag: {family: tag36h11, id: 0, size_m: 0.167}   # black square edge; the detector's size must match
-hold_height_m: 1.5
+tag: {family: tag36h11, id: 1, size_m: 0.145}   # black square edge, measured 2026-12-17; the detector's size must match
+hold_height_m: 1.25
 
 # PX4 parameters the test depends on. preflight.sh fails on any mismatch.
 params:
@@ -25,6 +25,8 @@ params:
   EKF2_GPS_CTRL: 0        # GPS fusion off
   COM_LOW_BAT_ACT: 0      # warn only; a tethered supply must not trigger a battery failsafe
   COM_FLT_TIME_MAX: -1    # no flight-time limit
+  COM_POS_FS_EPH: 25.0    # on flow alone eph grows ~2 m/h; PX4 drops Offboard at 2.5 x this (estimatorCheck.cpp:803).
+                          # 5.0 ended the 2026-12-17 run at 6 h 04 min (eph 12.5 m); 25 allows ~62 m, ~30 h
   # Attitude and rate gains from PX4 autotune, 2026-11-13, on the 6S 4000 mAh Li-ion pack (strapped tight).
   # The stock 4601 airframe gains gave a pitch-only 8-9 Hz shake on battery. Diff: airframes/dexi5-tune.md
   MC_ROLLRATE_P: 0.0498

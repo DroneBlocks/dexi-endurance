@@ -70,14 +70,14 @@ def main():
             'range_m', 'range_valid', 'ekf_x', 'ekf_y', 'ekf_z', 'heading_deg', 'vxy',
             'bat_v', 'bat_a', 'bat_w', 'bat_pct', 'bat_mah', 'bat_warn',
             'rpm1', 'rpm2', 'rpm3', 'rpm4', 'esc_a1', 'esc_a2', 'esc_a3', 'esc_a4', 'esc_t1', 'esc_t2', 'esc_t3', 'esc_t4', 'esc_err',
-            'z_resets', 'fc_load', 'pi_temp', 'pi_throttled', 'pi_load1', 'pi_mem_pct', 'pi_cpu_pct']
+            'z_resets', 'fc_load', 'pi_temp', 'pi_throttled', 'pi_load1', 'pi_mem_pct', 'pi_cpu_pct', 'eph']
     sf = open(f'{OUT}/samples.csv', 'w', newline=''); sw = csv.writer(sf); sw.writerow(cols)
     mcols = ['minute', 'clock', 'airborne_s', 'modes', 'offboard_pct', 'tag_visible_pct', 'err_mean_cm', 'err_rms_cm', 'err_p95_cm', 'err_max_cm',
              'range_mean_m', 'range_std_cm', 'heading_drift_deg', 'ekf_drift_m', 'bat_v_min', 'bat_v_mean', 'bat_a_mean', 'bat_w_mean', 'wh_total',
-             'rpm_mean', 'rpm_spread_pct', 'esc_a_mean', 'esc_t_max', 'esc_err', 'hgt_resets', 'fc_load_pct', 'pi_temp_max', 'pi_throttled', 'pi_load1', 'pi_cpu_mean', 'pi_cpu_max', 'pi_mem_max']
+             'rpm_mean', 'rpm_spread_pct', 'esc_a_mean', 'esc_t_max', 'esc_err', 'hgt_resets', 'fc_load_pct', 'pi_temp_max', 'pi_throttled', 'pi_load1', 'pi_cpu_mean', 'pi_cpu_max', 'pi_mem_max', 'eph_max_m']
     mf = open(f'{OUT}/minutes.csv', 'w', newline=''); mw = csv.writer(mf); mw.writerow(mcols)
     rep = open(f'{OUT}/report.txt', 'a')
-    rep.write(f'DEXI-5 endurance run {RUN} (tethered, hold over tag 0 via CH7 Offboard)\n'); rep.flush()
+    rep.write(f'DEXI-5 endurance run {RUN} (tethered, hold over the tag via CH7 Offboard)\n'); rep.flush()
 
     t0 = time.time(); win = []; minute = 0; wh = 0.0; airborne_total = 0.0
     hdg0 = None; ekf0 = None; last_t = t0; thr = ''
@@ -117,7 +117,8 @@ def main():
                    rpm1=rpm[0], rpm2=rpm[1], rpm3=rpm[2], rpm4=rpm[3],
                    esc_a1=round(ea[0], 2), esc_a2=round(ea[1], 2), esc_a3=round(ea[2], 2), esc_a4=round(ea[3], 2),
                    esc_t1=et[0], esc_t2=et[1], esc_t3=et[2], esc_t4=et[3], esc_err=eerr,
-                   z_resets=lp.z_reset_counter if lp else None, fc_load=round(sys_.get('load', 0) / 10, 1), pi_temp=temp, pi_throttled=thr, pi_load1=round(load1, 2), pi_mem_pct=mem, pi_cpu_pct=round(cpu_pct(), 1))
+                   z_resets=lp.z_reset_counter if lp else None, fc_load=round(sys_.get('load', 0) / 10, 1), pi_temp=temp, pi_throttled=thr, pi_load1=round(load1, 2), pi_mem_pct=mem, pi_cpu_pct=round(cpu_pct(), 1),
+                   eph=round(lp.eph, 2) if lp else None)  # EKF horizontal accuracy: PX4 drops Offboard above 2.5 x COM_POS_FS_EPH
         sw.writerow([row[c] for c in cols]); sf.flush()
         win.append(row)
         if armed and row['range_valid'] and rng > 0.3: airborne_total += dt
@@ -154,12 +155,13 @@ def main():
                        esc_a_mean=round(mean([sum(r[f'esc_a{i}'] for i in range(1, 5)) for r in arm]), 2),
                        esc_t_max=max(max(r[f'esc_t{i}'] for i in range(1, 5)) for r in win), esc_err=row['esc_err'], hgt_resets=(lambda zs: (int(zs[-1]) - int(zs[0])) % 256 if zs else None)([r['z_resets'] for r in win if r['z_resets'] is not None]),
                        fc_load_pct=round(mean([r['fc_load'] for r in win]), 1), pi_temp_max=max(temps) if temps else float('nan'),
-                       pi_throttled=','.join(thrs), pi_load1=round(mean([r['pi_load1'] for r in win]), 2), pi_cpu_mean=round(mean([r['pi_cpu_pct'] for r in win if r['pi_cpu_pct'] == r['pi_cpu_pct']]), 1), pi_cpu_max=max([r['pi_cpu_pct'] for r in win if r['pi_cpu_pct'] == r['pi_cpu_pct']] or [float('nan')]), pi_mem_max=max([int(r['pi_mem_pct']) for r in win if str(r['pi_mem_pct']).isdigit()] or [0]))
+                       pi_throttled=','.join(thrs), pi_load1=round(mean([r['pi_load1'] for r in win]), 2), pi_cpu_mean=round(mean([r['pi_cpu_pct'] for r in win if r['pi_cpu_pct'] == r['pi_cpu_pct']]), 1), pi_cpu_max=max([r['pi_cpu_pct'] for r in win if r['pi_cpu_pct'] == r['pi_cpu_pct']] or [float('nan')]), pi_mem_max=max([int(r['pi_mem_pct']) for r in win if str(r['pi_mem_pct']).isdigit()] or [0]),
+                       eph_max_m=max([r['eph'] for r in win if r['eph'] is not None] or [float('nan')]))
               mw.writerow([m[c] for c in mcols]); mf.flush()
               rep.write(f"[{m['clock']}] min {minute:>3} | air {int(m['airborne_s']) // 60}m{int(m['airborne_s']) % 60:02d}s | {modes} off {m['offboard_pct']}% tag {m['tag_visible_pct']}% "
                         f"| err mean {m['err_mean_cm']} p95 {m['err_p95_cm']} max {m['err_max_cm']} cm | alt {m['range_mean_m']} m ±{m['range_std_cm']} cm "
                         f"| hdg {m['heading_drift_deg']}° ekf {m['ekf_drift_m']} m | {m['bat_v_min']}-{m['bat_v_mean']} V {m['bat_a_mean']} A {m['bat_w_mean']} W {m['wh_total']} Wh "
-                        f"| rpm {m['rpm_mean']} ±{m['rpm_spread_pct']}% ESC {m['esc_t_max']}°C err {m['esc_err']} | hgt resets {m['hgt_resets']} | FC {m['fc_load_pct']}% Pi {m['pi_temp_max']}°C thr {m['pi_throttled']} ld {m['pi_load1']} CPU {m['pi_cpu_mean']}% (max {m['pi_cpu_max']}) mem {m['pi_mem_max']}%\n")
+                        f"| rpm {m['rpm_mean']} ±{m['rpm_spread_pct']}% ESC {m['esc_t_max']}°C err {m['esc_err']} | hgt resets {m['hgt_resets']} | FC {m['fc_load_pct']}% Pi {m['pi_temp_max']}°C thr {m['pi_throttled']} ld {m['pi_load1']} CPU {m['pi_cpu_mean']}% (max {m['pi_cpu_max']}) mem {m['pi_mem_max']}% | eph {m['eph_max_m']} m\n")
               rep.flush(); win = []
           except Exception as e:
             rep.write(f"[min {minute}] summary error: {e!r}\n"); rep.flush(); win = []
