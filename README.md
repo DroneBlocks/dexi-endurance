@@ -13,8 +13,9 @@ ESC and companion temperatures, and companion CPU and memory should all stay fla
 | Run | Airframe | Power | Time in hold | Tag error mean / p95 | Height hold | Report |
 |---|---|---|---|---|---|---|
 | [2026-11-10](runs/2026-11-10_dexi5_tag0/) | DEXI-5 | 24 V external supply | **4 h 03 min** | 8.4 / 16.5 cm | 1.25 m ±0.7 cm, 0 resets | [report](runs/2026-11-10_dexi5_tag0/report.html) |
+| [2026-12-17](runs/2026-12-17_dexi5_tag1/) | DEXI-5 | 24 V external supply | **6 h 04 min** | 8.5 / 18.5 cm | 1.42 → 1.12 m (EKF height drift), 0 resets | [report](runs/2026-12-17_dexi5_tag1/report.html) |
 
-Next target: 6 hours on the DEXI-5.
+Next target: 24 hours on the DEXI-5. The 6 h run ended on PX4's flow-only position limit (`COM_POS_FS_EPH`), not on the hardware: see [its notes](runs/2026-12-17_dexi5_tag1/notes.md).
 
 ## Running a test
 
